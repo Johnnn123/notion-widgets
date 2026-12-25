@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Widgets para Notion</title>
+<!-- Todos los widgets en una página para enseñarlos, siempre con datos de ejemplo. para_github.py la publica como index.html -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+20&display=swap">
+<link rel="stylesheet" href="cartucho.css">
+<style>
+  html { scroll-behavior: smooth; }
+  body { padding: 0; }
+  h1, h2, h3 { font: inherit; margin: 0; }
+  main { max-width: 1240px; gap: 72px; padding: 56px 16px 72px; }
+
+  /* Portada: los tres legendarios de pie sobre una tira de papel */
+  header { background: var(--tinta); }
+  .legendarios { max-width: 1000px; margin: 0 auto; padding: 40px 16px 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: end; justify-items: center; }
+  .legendarios svg { max-width: 100%; height: auto; }
+  .rotulo { background: var(--papel); color: var(--tinta); }
+  .rotulo > div { max-width: 1240px; margin: 0 auto; padding: 22px 16px 24px; display: flex; flex-wrap: wrap; gap: 16px 48px; align-items: end; justify-content: space-between; }
+  h1 { font-size: clamp(40px, 7vw, 64px); line-height: 1; }
+  .rotulo p { font-size: 22px; max-width: 34em; margin-top: 8px; }
+  nav { display: flex; flex-wrap: wrap; gap: 8px; }
+  nav a { background: var(--tinta); color: var(--papel); text-decoration: none; min-height: 48px; padding: 10px 16px; border-bottom: 5px solid #4A4540; }
+  nav a:focus-visible { outline: 4px solid var(--tinta); outline-offset: 3px; }
+
+  h2 { font-size: 40px; line-height: 1.1; }
+  h2 + p { font-size: 22px; color: var(--ceniza); max-width: 40em; margin: 6px 0 24px; }
+  figure { margin: 0; }
+  h3 { font-size: 24px; margin-bottom: 8px; }
+  iframe { width: 100%; border: 0; display: block; height: 320px; }
+  .animales { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 24px; align-items: start; }
+  .animales figure:last-child { grid-column: 1 / -1; }
+  .resto { columns: 340px 3; column-gap: 24px; }
+  .resto figure { break-inside: avoid; margin-bottom: 28px; }
+
+  .mascota { border: 4px solid var(--marco); padding: 16px 16px 20px; }
+  .mascota + .mascota { margin-top: 20px; }
+  .fases { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); row-gap: 24px; list-style: none; margin: 0; padding: 0; }
+  .fases li { display: grid; grid-template-rows: 1fr auto; text-align: center; grid-column: span 3; }
+  .fases li:nth-child(n + 9) { grid-column: span 6; }
+  .fases svg { justify-self: center; align-self: end; height: auto; max-width: 100%; }
+  .fases p { padding-top: 10px; border-top: 4px solid var(--ceniza); }
+  .fases small { display: block; font-size: 19px; color: var(--ceniza); }
+  @media (max-width: 900px) {
+    .animales { grid-template-columns: minmax(0, 1fr); }
+    .fases li { grid-column: span 6; }
+    .fases li:nth-child(n + 9) { grid-column: span 12; }
+  }
+  @media (max-width: 520px) {
+    main { gap: 56px; padding: 40px 12px 56px; }
+    .legendarios { padding: 28px 8px 0; gap: 4px; }
+    .fases li { grid-column: span 8; }
+    .fases li:nth-child(n + 7) { grid-column: span 12; }
+    .fases li:nth-child(n + 11) { grid-column: span 24; }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="legendarios" id="legendarios" role="img" aria-label="El búho, el zorro y el oso en su fase legendaria"></div>
+  <div class="rotulo"><div>
+    <div><h1>Widgets para Notion</h1><p>Cada apunte, hora de 42 o entreno da puntos, y los animales crecen. Los datos son de ejemplo: puedes tocarlo todo.</p></div>
+    <nav aria-label="Secciones"><a href="#animales">Los animales</a><a href="#resto">Los demás</a><a href="#fases">Las 12 fases</a></nav>
+  </div></div>
+</header>
+<main>
+  <section id="animales">
+    <h2>Los animales</h2>
+    <p>Si una semana no se cumple la meta, el animal baja a la fase anterior.</p>
+    <div class="animales"></div>
+  </section>
+  <section id="resto">
+    <h2>Los demás widgets</h2>
+    <p>Para tener a mano la semana, el estudio y lo que viene.</p>
+    <div class="resto"></div>
+  </section>
+  <section id="fases">
+    <h2>De huevo a legendario</h2>
+    <p>Son 12 fases. Al llegar a 1000 XP, el animal es legendario.</p>
+  </section>
+</main>
+<script src="dibujos.js"></script>
+<script>
+// Cada widget va en su marco, tal y como se ve dentro de Notion
+const marco = ([nombre, archivo]) => {
+  const fig = document.createElement('figure'), h = document.createElement('h3'), f = document.createElement('iframe');
+  h.textContent = f.title = nombre; f.scrolling = 'no'; f.src = `${archivo}&demo=1`;
+  f.onload = () => {
+    const d = f.contentDocument, e = d.createElement('style');
+    e.textContent = 'body { padding: 0 !important; overflow: hidden; } main { max-width: none !important; } #aviso { display: none !important; }';
+    d.head.append(e);
+    new ResizeObserver(() => { f.style.height = `${d.body.offsetHeight}px`; }).observe(d.body);
+  };
+  fig.append(h, f); return fig;
+};
+const w = (nombre, id) => [nombre, `widgets.html?widget=${id}`];
+document.querySelector('.animales').append(...[['Los tres animales', 'habitos.html?vista=inicio'], ['Cartucho', 'habitos.html?vista=cartucho'], ['Viñetas', 'habitos.html?vista=vinetas']].map(marco));
+document.querySelector('.resto').append(...[w('Tu semana', 'semana'), w('Estado de ánimo', 'animo'), w('Reloj', 'reloj'), w('Estantería', 'estanteria'), w('Pomodoro', 'pomodoro'),
+  w('Cuenta atrás', 'cuenta'), w('Frase del día', 'frase'), w('Progreso del tiempo', 'progreso'), w('Enlaces', 'enlaces'), w('Copia de seguridad', 'copia')].map(marco));
+
+for (const id in MASCOTAS) {
+  document.getElementById('legendarios').append(figura(id, FASES.length - 1, 6));
+  const sec = document.createElement('section'), h = document.createElement('h3'), ol = document.createElement('ol');
+  sec.className = 'mascota negro'; sec.style.setProperty('--c', `var(--${id})`);
+  h.textContent = MASCOTAS[id].nombre; ol.className = 'fases';
+  FASES.forEach(([nombre, xp], i) => {
+    const li = document.createElement('li'), p = document.createElement('p'), sm = document.createElement('small');
+    sm.textContent = `${xp} XP`; p.append(nombre, sm); li.append(figura(id, i, 5), p); ol.append(li);
+  });
+  sec.append(h, ol); document.getElementById('fases').append(sec);
+}
+</script>
+</body>
+</html>

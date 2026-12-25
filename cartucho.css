@@ -1,0 +1,70 @@
+/* Estilo Cartucho: tinta y papel, letra y piezas comunes. Ver DESIGN.md */
+:root {
+  color-scheme: dark;
+  /* Una tinta y un papel para todo. De noche, papel sobre tinta; en .papel y .tira, tinta sobre papel. */
+  --tinta: #0B0908; --papel: #E9E1C1; --papel-claro: #FAE7BC;
+  --pagina: #191919; --abismo: var(--tinta); --tiza: var(--papel); --mate: var(--papel); --marco: var(--papel-claro);
+  /* Sombras de la tinta, todas cálidas */
+  --grafito: #1C1917; --borde: #2B2724; --pizarra: #59514B; --canto: #7A6C60; --ceniza: #A89C91;
+  /* Pigmento mate, solo para los animales y sus datos */
+  --apuntes: #5f8ecb; --cuarentaydos: #b8404c; --gym: #7faa67;
+  /* Pigmento mate de lo personal: ánimo y frase */
+  --ciruela: #9b78ba;
+  /* Tramado: la tiza se deshace en el negro */
+  --fundido: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 4' width='16' height='4' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h1v1h-1zM0 1h1v1h-1zM0 2h1v1h-1zM1 0h1v1h-1zM1 1h1v1h-1zM1 2h1v1h-1zM1 3h1v1h-1zM2 0h1v1h-1zM2 2h1v1h-1zM3 0h1v1h-1zM3 1h1v1h-1zM3 2h1v1h-1zM3 3h1v1h-1zM4 0h1v1h-1zM4 2h1v1h-1zM5 0h1v1h-1zM5 1h1v1h-1zM5 3h1v1h-1zM6 0h1v1h-1zM6 2h1v1h-1zM7 1h1v1h-1zM7 3h1v1h-1zM8 0h1v1h-1zM8 2h1v1h-1zM9 1h1v1h-1zM10 0h1v1h-1zM10 2h1v1h-1zM12 0h1v1h-1z'/%3E%3C/svg%3E");
+  --fundido-abajo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 4 16' width='4' height='16' shape-rendering='crispEdges'%3E%3Cpath d='M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM0 1h1v1h-1zM1 1h1v1h-1zM2 1h1v1h-1zM3 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM0 3h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM0 5h1v1h-1zM1 5h1v1h-1zM3 5h1v1h-1zM0 6h1v1h-1zM2 6h1v1h-1zM1 7h1v1h-1zM3 7h1v1h-1zM0 8h1v1h-1zM2 8h1v1h-1zM1 9h1v1h-1zM0 10h1v1h-1zM2 10h1v1h-1zM0 12h1v1h-1z'/%3E%3C/svg%3E");
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; padding: 12px; background: var(--pagina); color: var(--tiza); font: 20px/1.25 "Jersey 20", ui-monospace, monospace; font-synthesis: none; }
+.cifra, .num { font-family: Silkscreen, "Jersey 20", monospace; }
+main { max-width: 780px; margin: 0 auto; display: grid; gap: 28px; }
+p { margin: 0; }
+svg { display: block; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible { outline: 4px solid var(--tiza); outline-offset: 2px; }
+.aviso { color: var(--ceniza); }
+
+.tecla { background: var(--mate); color: var(--abismo); border: 0; border-bottom: 5px solid var(--canto); min-width: 48px; min-height: 48px; padding: 6px 14px; }
+.tecla.floja { background: none; color: var(--tiza); border: 2px solid var(--tiza); border-bottom-width: 5px; }
+.tecla:active { border-bottom-width: 0; margin-top: 5px; min-height: 43px; }
+.tecla.floja:active { border-bottom-width: 2px; margin-top: 3px; min-height: 45px; }
+
+.vida { display: flex; gap: 3px; margin-top: 6px; }
+.vida i { height: 12px; flex: 1; max-width: 22px; }
+.vida i.on { background: var(--c); }
+.gris { font-size: 19px; color: var(--ceniza); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .chispa1, .chispa2 { animation: chispa 1.6s steps(1) infinite; }
+  .chispa2 { animation-delay: -.8s; }
+  @keyframes chispa { 50% { opacity: 0; } }
+}
+
+/* El negro de cada animal: abismo con una gota de su pigmento */
+.negro { background: color-mix(in oklab, var(--c) 14%, #060607); }
+/* Pieza de tiza que se deshace. --p es el lado del píxel */
+.fundida { --p: 6px; background: var(--tiza); color: var(--abismo); clip-path: inset(0 1px 1px 0);
+  mask: linear-gradient(#000 0 0) left / calc(100% - 16 * var(--p) + 1px) 100% no-repeat, var(--fundido) right top / calc(16 * var(--p)) calc(4 * var(--p)) repeat-y; }
+
+/* Panel y copia de seguridad */
+.panel { background: color-mix(in oklab, var(--c) 14%, #060607); border: 4px solid var(--marco); padding: var(--aire, 16px); }
+.botones { display: flex; flex-wrap: wrap; gap: 8px; }
+textarea { font: 16px/1.3 ui-monospace, monospace; color: var(--tiza); background: var(--pagina); border-radius: 0; width: 100%; height: 96px; padding: 8px 10px; resize: vertical; display: block; }
+textarea:focus-visible { outline: 4px solid var(--tiza); }
+.copia { display: grid; gap: 12px; }
+.copia .titulo { font-size: 30px; line-height: 1.1; }
+
+/* Papel: los mismos dos colores, al revés. .tira es el pie de papel de los widgets de noche */
+.papel .panel, .papel .reloj, .tira {
+  --abismo: var(--papel); --tiza: var(--tinta); --c: var(--tinta); --mate: var(--tinta); --canto: #4A4540; --ceniza: #504A44;
+  --pagina: var(--papel-claro); --borde: var(--papel); --grafito: var(--papel-claro);
+  color-scheme: light; background: var(--abismo); color: var(--tiza);
+}
+.tira { background: var(--papel-claro); outline: 1px solid var(--papel-claro); } /* el contorno tapa la rendija con el marco */
+.papel :is(input, textarea) { border: 2px solid var(--tiza); }
+/* Lo vacío es un punto, también en Viñetas */
+.vida i:not(.on), .papel .bloques i:not(.on, .medio, .ahora), .papel .rejilla i:not(.on) { background: linear-gradient(var(--ceniza) 0 0) center / 4px 4px no-repeat; }
+/* Separador perforado, como el de una entrada */
+.papel .filas li { border-top: 0; padding-top: 8px; background: repeating-linear-gradient(90deg, var(--tiza) 0 4px, transparent 0 12px) top left / 100% 4px no-repeat; }
+@media (min-width: 481px) { .papel { --aire: 24px; } }

@@ -1,334 +1,326 @@
 <!DOCTYPE html>
-<html lang="es" data-theme="dark">
+<html lang="es">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Hábitos</title>
 <!--
-  Widgets propios para Notion, siempre en oscuro.
-  ?vista=grafica  solo la gráfica        ?habito=apuntes | cuarentaydos | gym
-  ?vista=mapa     solo el mapa de calor  ?demo=1  datos de ejemplo (no se guardan)
+  Widgets propios para Notion, siempre en oscuro. Estilo en DESIGN.md.
+  ?vista=cartucho  la torre de bloques con el animal (también vale ?vista=grafica)
+  ?vista=vinetas   el día y la trama de semanas (también vale ?vista=mapa)
+  ?vista=inicio    la del Inicio de Notion: los tres animales, cada uno sobre la meta del día. Al pulsar uno, su cartucho. También lleva la copia
+  ?habito=apuntes | cuarentaydos | gym     ?demo=1 datos de ejemplo, no se guardan
 -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+20&display=swap">
+<!-- Solo para las cifras gigantes: reloj, día y cuenta atrás -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen&text=0123456789%3A&display=swap">
+<link rel="stylesheet" href="cartucho.css">
 <style>
-  :root {
-    color-scheme: dark;
-    --fondo: #191919;
-    --borde: #303030;
-    --hueco: #262626;
-    --texto: #efefef;
-    --texto-2: #9c9c9c;
-    --habito: #338ced;
+  /* Cartucho */
+  .cartucho { border: 4px solid var(--marco); }
+  .menu { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .menu button { border: 0; border-bottom: 4px solid var(--borde); min-height: 52px; color: var(--ceniza); }
+  .menu button + button { border-left: 4px solid var(--borde); }
+  .menu button[aria-pressed="true"] { color: var(--tiza); border-bottom-color: var(--c); }
+  .menu button:focus-visible { outline-offset: -6px; }
+  .ficha { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 24px; padding: 14px 16px 0; }
+  .ficha > :first-child { flex: 1 1 170px; }
+  #fase { font-size: 32px; line-height: 1.15; }
+  #xp { white-space: pre-line; }
+  .evento { margin: 12px 16px 0; padding: 8px 12px; border: 4px solid var(--borde); display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
+  .evento p { flex: 1 1 220px; }
+  #descanso { margin-top: 8px; }
+  #descanso:active { margin-top: 13px; }
+  .escena { padding: 12px 16px 0; }
+  .pie { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 14px 16px; }
+  .teclas { display: flex; gap: 8px; }
+
+  .atras { padding: 10px 16px; }
+  .animal { background: none; border: 0; padding: 0; width: 56px; height: 56px; }
+  .animal:hover svg { filter: brightness(1.2); }
+
+  /* Viñetas */
+  .vinetas { display: grid; grid-template-columns: 4fr 6fr; background: var(--abismo); border: 4px solid var(--marco); }
+  .fecha { --p: 4px; padding: 18px 20px 18px; }
+  .num { font-size: clamp(96px, 17vw, 132px); line-height: .8; font-weight: 400; letter-spacing: -.12em; margin: 4px 0 14px -8px; }
+  .fecha .dia { font-size: 26px; line-height: 1.15; white-space: pre-line; }
+  .hoy { padding: 16px; display: grid; gap: 10px; align-content: center; }
+  .fila { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+  .fila small { display: block; font-size: 19px; color: var(--ceniza); }
+  .trama { grid-column: 1 / -1; border-top: 4px solid var(--borde); background: var(--borde); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+  .trama > div { padding: 14px 16px 16px; }
+  .trama h2 { font: inherit; font-size: 24px; margin: 0; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; }
+  .trama h2 span { white-space: nowrap; }
+  .trama .gris { margin-bottom: 8px; }
+  .rejilla { display: grid; grid-template-rows: repeat(7, auto); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  .px { aspect-ratio: 1; min-width: 0; padding: 0; border: 0; background: none; position: relative; }
+  .px::before { content: ""; position: absolute; inset: var(--hueco); background: var(--tinta); }
+  .px:hover::before { filter: brightness(1.3); }
+  .px[aria-pressed="true"]::before { outline: 3px solid var(--tiza); }
+  .px:focus-visible { outline-width: 3px; outline-offset: -1px; z-index: 1; }
+  .volver { grid-column: 1 / -1; padding: 8px 16px; min-height: 64px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+
+  /* Inicio de Notion: tres columnas, un animal en cada una */
+  .trio { grid-template-columns: minmax(0, 1fr); }
+  .trio .fecha, .trio .hoy { display: none; }
+  .trio .trama { grid-row: 1; }
+  .trio .volver { flex-wrap: nowrap; }
+  .trio .trama { border-top: 0; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .trio .trama > div { padding: 12px 10px 14px; display: flex; flex-direction: column; }
+  .trio .rejilla { margin-top: auto; padding-top: 12px; max-width: 122px; }
+  .trio .trama h2 { font-size: 26px; line-height: 1.05; }
+  .trio .trama h2 span { font-size: 20px; align-self: end; }
+  .trio .trama .gris { margin: 0; }
+  .trio .animal { width: 100%; height: 138px; display: grid; justify-content: center; align-content: end; }
+  .trio .meta { display: flex; gap: 4px; height: 18px; margin: 4px 0 10px; }
+  .trio .meta i { flex: 1; min-width: 0; background: color-mix(in oklab, var(--c) 34%, #060607); }
+  .trio .meta i.on { background: var(--c); }
+  .trio .meta i.extra { background: repeating-conic-gradient(var(--c) 0 25%, transparent 0 50%) 0 0 / 6px 6px; }
+  .trio .cuanto { white-space: nowrap; margin-bottom: 8px; }
+  .trio .teclas .tecla { flex: 1; min-width: 0; padding: 6px 0; font-size: 26px; line-height: 1; }
+  @media (max-width: 480px) { .trio .trama h2 { font-size: 23px; } .trio .trama h2 span { font-size: 18px; } .trio .animal { height: 130px; } }
+  @media (max-width: 400px) { .trio .trama h2, .trio .trama h2 span { display: block; } .trio .trama > div { padding-inline: 7px; } .trio .cuanto span { display: none; } }
+  @media (min-width: 700px) { .trio .trama > div { padding: 12px 20px 14px; } }
+
+  @media (max-width: 560px) {
+    .vinetas { grid-template-columns: minmax(0, 1fr); }
+    .vinetas:not(.trio) .fecha { padding-bottom: 76px; mask: linear-gradient(#000 0 0) top / 100% calc(100% - 16 * var(--p) + 1px) no-repeat, var(--fundido-abajo) left bottom / calc(4 * var(--p)) calc(16 * var(--p)) repeat-x; }
+    .num { font-size: 132px; }
+    .vinetas:not(.trio) .trama { grid-template-columns: minmax(0, 1fr); }
+    .pie { grid-template-columns: minmax(0, 1fr); }
+    .teclas .tecla:last-child { flex: 1; }
   }
-  * { box-sizing: border-box; }
-  body { margin: 0; padding: 12px; background: var(--fondo); color: var(--texto); font: 14px/1.4 system-ui, "Segoe UI", sans-serif; }
-  main { display: grid; gap: 16px; max-width: 860px; margin: 0 auto; }
-  section { border: 1px solid var(--borde); border-radius: 10px; padding: 14px; min-width: 0; }
-  [hidden] { display: none !important; }
-  h2 { font-size: 15px; font-weight: 600; margin: 0; }
-  .sub { color: var(--texto-2); font-size: 12px; margin: 2px 0 10px; }
-  .fila { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-  .entre { justify-content: space-between; }
-  .grupo { display: inline-flex; border: 1px solid var(--borde); border-radius: 8px; overflow: hidden; }
-  button { font: inherit; color: var(--texto-2); background: transparent; border: 0; padding: 6px 10px; min-height: 32px; cursor: pointer; }
-  button:hover { background: var(--hueco); }
-  button[aria-pressed="true"] { background: var(--borde); color: var(--texto); }
-  button:focus-visible, summary:focus-visible { outline: 2px solid var(--texto); outline-offset: -2px; }
-  .punto { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
-  .aviso { background: var(--hueco); border-radius: 6px; padding: 6px 10px; font-size: 12px; }
-  .contador { display: flex; align-items: center; gap: 10px; }
-  .contador button { border: 1px solid var(--borde); border-radius: 8px; width: 36px; font-size: 18px; line-height: 1; color: var(--texto); }
-  .contador output { min-width: 96px; text-align: center; font-variant-numeric: tabular-nums; }
-  svg { display: block; width: 100%; }
-  svg text { fill: var(--texto-2); font-size: 11px; }
-  .rejilla { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 14px); gap: 3px; }
-  .meses { display: grid; gap: 3px; color: var(--texto-2); font-size: 11px; height: 18px; white-space: nowrap; }
-  .con-dias { display: grid; grid-template-columns: 18px minmax(0, 1fr); }
-  .dias { display: grid; grid-template-rows: repeat(7, 14px); gap: 3px; color: var(--texto-2); font-size: 10px; line-height: 14px; }
-  .dia { width: 14px; height: 14px; min-height: 0; padding: 0; border-radius: 3px; }
-  .dia:hover { filter: brightness(1.25); }
-  .dia:focus-visible, .dia[aria-pressed="true"] { outline: 2px solid var(--texto); outline-offset: 0; }
-  .leyenda { display: flex; align-items: center; gap: 4px; color: var(--texto-2); font-size: 11px; }
-  .leyenda i { width: 12px; height: 12px; border-radius: 3px; }
-  #globo { position: fixed; pointer-events: none; background: #303030; color: var(--texto); border-radius: 6px; padding: 5px 9px; font-size: 12px; white-space: nowrap; z-index: 5; }
-  details { margin-top: 10px; color: var(--texto-2); font-size: 12px; }
-  summary { cursor: pointer; padding: 4px 0; }
-  .tabla { max-height: 180px; overflow: auto; }
-  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
-  th, td { text-align: left; padding: 4px 8px 4px 0; border-bottom: 1px solid var(--borde); font-weight: 400; }
+  @media (prefers-reduced-motion: no-preference) {
+    .salta { animation: salta .42s steps(4); }
+    @keyframes salta { 40% { transform: translateY(-14px); } }
+  }
 </style>
 </head>
 <body>
 <main>
-  <p class="aviso" id="demo" hidden style="margin:0">Datos de ejemplo. Nada de lo que toques aquí se guarda.</p>
+  <p class="aviso" id="aviso" hidden>Datos de ejemplo. Nada de lo que toques aquí se guarda.</p>
 
-  <div class="fila entre">
-    <div class="grupo" id="habitos" role="group" aria-label="Hábito"></div>
-    <div class="contador">
-      <button id="menos" aria-label="Quitar">−</button>
-      <output id="valor"></output>
-      <button id="mas" aria-label="Añadir">+</button>
+  <section class="cartucho negro" id="cartucho" aria-label="Torre de bloques">
+    <div class="atras tira" id="atras" hidden><button class="tecla floja" id="aldia">Volver al día</button></div>
+    <div class="menu" id="menu" role="group" aria-label="Hábito"></div>
+    <div class="ficha">
+      <div><p id="fase"></p><p class="gris" id="xp"></p><div class="vida" id="vida" aria-hidden="true"></div></div>
+      <div class="lado"><p id="racha"></p><p class="gris" id="semana"></p><button class="tecla floja" id="descanso"></button></div>
     </div>
-  </div>
-
-  <section id="grafica">
-    <div class="fila entre">
-      <h2 id="g-titulo"></h2>
-      <div class="fila">
-        <div class="grupo" id="rango" role="group" aria-label="Periodo"></div>
-        <div class="grupo" id="tipo" role="group" aria-label="Tipo de gráfica"></div>
-      </div>
+    <div class="evento" id="evento" hidden><p id="suceso" role="status"></p><button class="tecla floja" id="perdon">Era descanso</button></div>
+    <div class="escena" id="escena"></div>
+    <div class="pie tira">
+      <p id="estado"></p>
+      <div class="teclas"><button class="tecla floja" id="quitar">−</button><button class="tecla" id="sumar"></button></div>
     </div>
-    <p class="sub" id="g-sub"></p>
-    <div id="lienzo"></div>
-    <details><summary>Ver como tabla</summary><div class="tabla"><table><thead><tr><th>Día</th><th id="t-unidad"></th></tr></thead><tbody id="filas"></tbody></table></div></details>
   </section>
 
-  <section id="mapa">
-    <h2 id="m-titulo"></h2>
-    <p class="sub" id="m-sub"></p>
-    <div class="con-dias"><span></span><div class="meses" id="meses" aria-hidden="true"></div>
-      <div class="dias" aria-hidden="true"><span>L</span><span></span><span>X</span><span></span><span>V</span><span></span><span>D</span></div>
-      <div class="rejilla" id="rejilla" role="group" aria-label="Días. Usa las flechas para moverte."></div>
-    </div>
-    <div class="fila entre" style="margin-top:10px">
-      <span class="sub" style="margin:0">Pulsa un día para corregirlo con − y +</span>
-      <div class="leyenda" id="leyenda"></div>
-    </div>
+  <section class="vinetas" id="vinetas" aria-label="Día a día">
+    <div class="fecha fundida"><p class="num" id="num"></p><p class="dia" id="dia"></p></div>
+    <div class="hoy" id="hoy"></div>
+    <div class="trama" id="trama"></div>
+    <div class="volver tira"><span id="pista"></span><button class="tecla floja" id="volver">Volver a hoy</button><button class="tecla floja" id="abrecopia" hidden>Copia</button></div>
   </section>
+
+  <section class="papel" id="copia" aria-label="Copia de seguridad" hidden><div class="atras tira"><button class="tecla floja" id="cierracopia">Volver al día</button></div></section>
 </main>
-<div id="globo" hidden></div>
 
+<script src="dibujos.js"></script>
+<script src="comun.js"></script>
+<script src="copia.js"></script>
 <script>
-// Cambia aquí los hábitos: meta es lo que cuenta como día cumplido.
-const HABITOS = {
-  apuntes:      { nombre: 'Apuntes repasados', unidad: 'apuntes', meta: 2, paso: 1,   color: '#338ced', racha: true },
-  cuarentaydos: { nombre: '42 Madrid',         unidad: 'horas',   meta: 5, paso: 0.5, color: '#e76624', racha: false },
-  gym:          { nombre: 'Gym',               unidad: 'entrenos', meta: 1, paso: 1,  color: '#00a888', racha: false },
-};
-const CLAVE = 'habitos-v1';
-const url = new URLSearchParams(location.search);
-const demo = url.get('demo') === '1';
-const $ = id => document.getElementById(id);
-
-// ---------- Fechas ----------
-const clave = f => `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, '0')}-${String(f.getDate()).padStart(2, '0')}`;
-const sumar = (f, n) => new Date(f.getFullYear(), f.getMonth(), f.getDate() + n);
-const hoy = () => sumar(new Date(), 0);
-const desdeClave = k => { const [a, m, d] = k.split('-').map(Number); return new Date(a, m - 1, d); };
-const largo = f => f.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' });
-const corto = f => f.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
-const num = n => n.toLocaleString('es-ES');
-
-// ---------- Datos ----------
-function ejemplo() {
-  let s = 7;
-  const azar = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  const d = { apuntes: {}, cuarentaydos: {}, gym: {} };
-  for (let i = 0; i < 400; i++) {
-    const f = sumar(hoy(), -i), k = clave(f), sem = f.getDay();
-    if (azar() > 0.3) d.apuntes[k] = 1 + Math.floor(azar() * 3);
-    if ([1, 5, 6].includes(sem) && azar() > 0.12) d.cuarentaydos[k] = 3 + Math.floor(azar() * 7) / 2;
-    if (azar() > 0.42) d.gym[k] = 1;
-  }
-  return d;
-}
-function leer() {
-  try { const d = JSON.parse(localStorage.getItem(CLAVE)); return d && typeof d === 'object' ? d : {}; }
-  catch { return {}; }
-}
-let datos = demo ? ejemplo() : leer();
-const valor = (h, k) => { const v = datos[h]?.[k]; return Number.isFinite(v) && v > 0 ? v : 0; };
+let subida = null; // hábito que acaba de subir de fase
 function guardar() {
-  if (demo) return;
-  try { localStorage.setItem(CLAVE, JSON.stringify(datos)); }
-  catch { $('demo').textContent = 'Este navegador no deja guardar datos aquí.'; $('demo').hidden = false; }
-}
-
-// ---------- Estado ----------
-const e = {
-  habito: HABITOS[url.get('habito')] ? url.get('habito') : 'apuntes',
-  rango: 30, tipo: 'barras', dia: clave(hoy()),
-};
-
-function botones(caja, opciones, campo) {
-  $(caja).replaceChildren(...opciones.map(([v, texto, color]) => {
-    const b = document.createElement('button');
-    if (color) { const p = document.createElement('span'); p.className = 'punto'; p.style.background = color; b.append(p); }
-    b.append(texto);
-    b.setAttribute('aria-pressed', e[campo] === v);
-    b.onclick = () => { e[campo] = v; pintar(); $(caja).querySelector('[aria-pressed="true"]').focus(); };
-    return b;
-  }));
-}
-
-function globo(ev, texto) {
-  const g = $('globo');
-  g.textContent = texto; g.hidden = false;
-  const r = ev.currentTarget.getBoundingClientRect();
-  g.style.left = Math.max(4, Math.min(innerWidth - g.offsetWidth - 4, r.left + r.width / 2 - g.offsetWidth / 2)) + 'px';
-  const y = (ev.clientY || r.top) - g.offsetHeight - 12;
-  g.style.top = (y < 4 ? r.bottom + 8 : y) + 'px';
-}
-const sinGlobo = () => { $('globo').hidden = true; };
-
-// ---------- Gráfica ----------
-function svg(tag, attrs, texto) {
-  const n = document.createElementNS('http://www.w3.org/2000/svg', tag);
-  for (const k in attrs) n.setAttribute(k, attrs[k]);
-  if (texto != null) n.textContent = texto;
-  return n;
-}
-function pintarGrafica() {
-  const h = HABITOS[e.habito];
-  const dias = Array.from({ length: e.rango }, (_, i) => sumar(hoy(), i - e.rango + 1));
-  const vals = dias.map(d => valor(e.habito, clave(d)));
-  const total = vals.reduce((a, b) => a + b, 0), cumplidos = vals.filter(v => v >= h.meta).length;
-  $('g-titulo').textContent = h.nombre;
-  $('g-sub').textContent = `Últimos ${e.rango} días: ${num(total)} ${h.unidad}, meta cumplida ${cumplidos} ${cumplidos === 1 ? 'día' : 'días'}`;
-
-  const W = Math.max(260, $('lienzo').clientWidth), H = 200, izq = 28, der = 62, arr = 10, aba = 24;
-  const max = Math.max(h.meta, ...vals), paso = max <= 5 ? 1 : max <= 12 ? 2 : Math.ceil(max / 5);
-  const tope = Math.ceil(max / paso) * paso;
-  const ancho = (W - izq - der) / e.rango;
-  const x = i => izq + ancho * (i + 0.5), y = v => arr + (H - arr - aba) * (1 - v / tope), base = y(0);
-  const s = svg('svg', { viewBox: `0 0 ${W} ${H}`, height: H, role: 'img', 'aria-label': `${h.nombre}. ${$('g-sub').textContent}` });
-
-  for (let t = 0; t <= tope; t += paso) {
-    s.append(svg('line', { x1: izq, x2: W - der, y1: y(t), y2: y(t), stroke: '#303030' }));
-    s.append(svg('text', { x: izq - 8, y: y(t) + 4, 'text-anchor': 'end' }, num(t)));
+  if (!demo) {
+    try { localStorage.setItem(CLAVE, JSON.stringify(datos)); }
+    catch { suelto = datos; $('aviso').textContent = 'Aquí no se puede guardar: lo que sumes se perderá al cerrar.'; $('aviso').hidden = false; }
   }
-  const cada = Math.ceil(e.rango / Math.max(2, Math.floor((W - izq - der) / 70)));
-  for (let i = e.rango - 1; i >= 0; i -= cada) s.append(svg('text', { x: x(i), y: H - 6, 'text-anchor': 'middle' }, corto(dias[i])));
+}
+function tocarDescanso(h, foco, cambio) {
+  if (!demo) datos = leer();
+  datos.descanso ??= {}; datos.descanso[h] ??= {};
+  cambio(datos.descanso[h]);
+  subida = null;
+  guardar(); pintar(); $(foco)?.focus();
+}
+const perdonar = (h, semanas) => tocarDescanso(h, 'sumar', d => { for (const l of semanas) d[l] = 1; });
+// Empieza a descansar sin límite, o vuelve. La semana en la que vuelve tampoco castiga, porque ya va empezada.
+const alternarDescanso = h => tocarDescanso(h, 'descanso', d => {
+  const actual = lunesDe(hoy());
+  if (!d.desde) { d.desde = clave(actual); return; }
+  if (d.desde < clave(actual)) for (let l = desde(d.desde); l <= actual; l = sumar(l, 7)) d[clave(l)] = 1;
+  delete d.desde;
+});
+function cambiar(h, k, signo, foco) {
+  if (!demo) datos = leer(); // por si el otro widget ha guardado algo
+  const antes = progreso(h).fase, v = Math.max(0, Math.min(TOPE, valor(h, k) + signo));
+  datos[h] ??= {};
+  if (v) datos[h][k] = v; else delete datos[h][k];
+  subida = progreso(h).fase > antes ? h : null;
+  guardar();
+  pintar(signo > 0 && h === elegido);
+  if (foco) document.querySelector(foco)?.focus();
+}
 
-  const meta = () => {
-    s.append(svg('line', { x1: izq, x2: W - der, y1: y(h.meta), y2: y(h.meta), stroke: '#9c9c9c', 'stroke-width': 1.5, 'stroke-dasharray': '6 4' }));
-    s.append(svg('text', { x: W - der + 8, y: y(h.meta) + 4 }, `Meta ${num(h.meta)}`));
-  };
-  if (e.tipo === 'barras') {
-    const b = Math.min(24, Math.max(2, ancho - 2));
-    vals.forEach((v, i) => {
-      if (!v) return;
-      const r = Math.min(4, b / 2, base - y(v)), x0 = x(i) - b / 2;
-      s.append(svg('path', { fill: h.color, d: `M${x0},${base}V${y(v) + r}q0,${-r} ${r},${-r}h${b - 2 * r}q${r},0 ${r},${r}V${base}Z` }));
-    });
-    meta();
-  } else {
-    meta();
-    const pts = vals.map((v, i) => `${x(i)},${y(v)}`).join('L');
-    s.append(svg('path', { d: `M${x(0)},${base}L${pts}L${x(e.rango - 1)},${base}Z`, fill: h.color, opacity: 0.1 }));
-    s.append(svg('path', { d: `M${pts}`, fill: 'none', stroke: h.color, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
-    s.append(svg('circle', { cx: x(e.rango - 1), cy: y(vals.at(-1)), r: 4, fill: h.color, stroke: '#191919', 'stroke-width': 2 }));
-  }
+// ---------- Dibujo ----------
+let elegido = H[url.get('habito')] ? url.get('habito') : 'apuntes';
+function pintarCartucho(salto) {
+  const h = elegido, m = H[h], k0 = clave(hoy()), v0 = valor(h, k0);
+  $('cartucho').style.setProperty('--c', color(h));
+  $('menu').replaceChildren(...ids.map(k => E('button', { class: 'negro', 'data-m': k, 'aria-pressed': k === h, style: `--c:${color(k)}`, onclick: () => { elegido = k; subida = null; pintar(); document.querySelector(`[data-m="${k}"]`).focus(); } }, H[k].nombre)));
+
+  const n = $('escena').clientWidth < 480 ? 6 : 12, paso = 52, zona = 140, W = (n - 1) * paso + zona + 20, alto = 230, suelo = alto - 34, junta = 4;
+  const pr = progreso(h), { an, al } = medidas(h, pr.fase), t = al < 15 ? 6 : al < 25 ? 5 : al < 30 ? 3.8 : al < 35 ? 3.4 : al < 40 ? 3.2 : 3;
+  const dias = Array.from({ length: n }, (_, i) => sumar(hoy(), i - n + 1)), vals = dias.map(d => valor(h, clave(d)));
+  // el bloque crece hasta 40, mientras quepan la torre más alta y el animal encima de la de hoy
+  const u = Math.min(40, (suelo - 6) / Math.max(1, ...vals) - junta, (suelo - al * t - (pr.descanso ? 38 : 8)) / Math.max(m.meta, v0) - junta);
+  const s = S('svg', { viewBox: `0 0 ${W} ${alto}`, width: '100%', role: 'img', 'aria-label': `${m.nombre}, ${FASES[pr.fase][0]}, ${num(pr.xp)} XP. ${dias.map((d, i) => `${texto(d)}: ${cuanto(h, vals[i])}`).join('. ')}` });
+  const trama = S('pattern', { id: 'medio', width: 8, height: 8, patternUnits: 'userSpaceOnUse' }); // lo que pasa de la meta
+  for (const q of [0, 4]) trama.append(S('rect', { x: q, y: q, width: 4, height: 4, fill: color(h) }));
+  s.append(trama);
+  s.append(S('rect', { x: 0, y: suelo, width: W, height: 4, fill: 'var(--ceniza)' }));
   dias.forEach((d, i) => {
-    const z = svg('rect', { x: izq + ancho * i, y: arr, width: ancho, height: H - arr - aba, fill: '#fff', 'fill-opacity': 0 });
-    z.onpointermove = ev => { z.setAttribute('fill-opacity', 0.06); globo(ev, `${largo(d)}: ${num(vals[i])} ${h.unidad} (meta ${num(h.meta)})`); };
-    z.onpointerleave = () => { z.setAttribute('fill-opacity', 0); sinGlobo(); };
-    s.append(z);
+    const ultimo = i === n - 1, x = 10 + i * paso + (ultimo ? (zona - 40) / 2 : 0), g = S('g');
+    g.append(S('rect', { x, y: 0, width: paso, height: suelo, fill: 'transparent' }));
+    for (let b = 0; b < vals[i]; b++) {
+      const al = u * Math.min(1, vals[i] - b);
+      g.append(S('rect', { x, y: suelo - b * (u + junta) - al - 2, width: 40, height: al, fill: b < m.meta ? color(h) : 'url(#medio)' }));
+    }
+    if ((n - 1 - i) % 2 === 0) g.append(S('text', { x: x + 20, y: alto - 8, 'text-anchor': 'middle', fill: ultimo ? 'var(--tiza)' : 'var(--ceniza)', 'font-size': 21 }, ultimo ? 'Hoy' : d.getDate()));
+    g.append(S('title', {}, `${texto(d)}: ${cuanto(h, vals[i])}`));
+    s.append(g);
   });
-  $('lienzo').replaceChildren(s);
-
-  $('t-unidad').textContent = `${h.unidad[0].toUpperCase()}${h.unidad.slice(1)} (meta ${num(h.meta)})`;
-  $('filas').replaceChildren(...dias.map((d, i) => {
-    const tr = document.createElement('tr');
-    for (const t of [largo(d), num(vals[i])]) { const td = document.createElement('td'); td.textContent = t; tr.append(td); }
-    return tr;
-  }).reverse());
-}
-
-// ---------- Mapa de calor ----------
-const tono = (color, n) => n === 0 ? 'var(--hueco)' : `color-mix(in oklab, ${color} ${[0, 35, 65, 100][n]}%, #191919)`;
-const nivel = (v, meta) => !v ? 0 : v >= meta ? 3 : v >= meta / 2 ? 2 : 1;
-
-function racha(h) {
-  let d = hoy(), n = 0;
-  if (valor(h, clave(d)) < HABITOS[h].meta) d = sumar(d, -1); // hoy todavía no rompe la racha
-  while (valor(h, clave(d)) >= HABITOS[h].meta) { n++; d = sumar(d, -1); }
-  return n;
-}
-function pintarMapa() {
-  const h = HABITOS[e.habito], t = hoy(), lunes = (t.getDay() + 6) % 7;
-  const semanas = Math.max(8, Math.min(53, Math.floor(($('rejilla').clientWidth + 3) / 17)));
-  const inicio = sumar(t, -lunes - 7 * (semanas - 1));
-  let cumplidos = 0;
-  const celdas = [];
-  for (let d = inicio; d <= t; d = sumar(d, 1)) {
-    const k = clave(d), v = valor(e.habito, k), b = document.createElement('button');
-    if (v >= h.meta) cumplidos++;
-    b.className = 'dia'; b.dataset.dia = k;
-    b.style.background = tono(h.color, nivel(v, h.meta));
-    const texto = `${largo(d)}: ${num(v)} ${h.unidad}${v >= h.meta ? ', meta cumplida' : ''}`;
-    b.setAttribute('aria-label', texto);
-    b.setAttribute('aria-pressed', k === e.dia);
-    b.tabIndex = k === e.dia ? 0 : -1;
-    b.onpointerenter = ev => globo(ev, texto);
-    b.onpointerleave = sinGlobo;
-    b.onclick = () => elegir(k);
-    celdas.push(b);
+  const b = pixeles(h, pr.fase, 10 + (n - 1) * paso + (zona - an * t) / 2, suelo - v0 * (u + junta) - 2 - al * t, t);
+  if (salto) b.setAttribute('class', 'salta');
+  s.append(b);
+  if (pr.descanso) { // duerme: dos zetas de píxeles
+    const der = Math.min(W - 26, 10 + (n - 1) * paso + (zona + an * t) / 2), alt = suelo - v0 * (u + junta) - 2 - al * t;
+    [[-8, -6, 3], [8, -26, 4]].forEach(([dx, dy, l]) => ['zzzz', '..z.', '.z..', 'zzzz'].forEach((f, j) => [...f].forEach((c, i) => {
+      if (c === 'z') s.append(S('rect', { x: der + dx + i * l, y: alt + dy + j * l, width: l, height: l, fill: 'var(--tiza)' }));
+    })));
   }
-  if (!celdas.some(b => b.tabIndex === 0)) celdas.at(-1).tabIndex = 0;
-  $('rejilla').replaceChildren(...celdas);
+  $('escena').replaceChildren(s);
 
-  const cols = `repeat(${semanas}, 14px)`;
-  $('rejilla').style.gridTemplateColumns = $('meses').style.gridTemplateColumns = cols;
-  const meses = [];
-  let ultima = -9;
-  for (let c = 0; c < semanas; c++) {
-    const a = sumar(inicio, 7 * c), previo = sumar(a, -7);
-    if (c && a.getMonth() === previo.getMonth()) continue;
-    if (c - ultima < 3 || semanas - c < 2) continue;
-    const m = document.createElement('span');
-    m.textContent = a.toLocaleDateString('es-ES', { month: 'short' });
-    m.style.gridColumn = c + 1; m.style.width = 0;
-    meses.push(m); ultima = c;
-  }
-  $('meses').replaceChildren(...meses);
-
-  $('m-titulo').textContent = `${h.nombre}, día a día`;
-  const r = racha(e.habito);
-  $('m-sub').textContent = `Meta cumplida ${cumplidos} de ${celdas.length} días` + (h.racha ? `. Racha: ${r} ${r === 1 ? 'día' : 'días'}` : '');
-  $('leyenda').replaceChildren('Nada', ...[0, 1, 2, 3].map(n => { const i = document.createElement('i'); i.style.background = tono(h.color, n); return i; }), 'Meta');
-}
-function elegir(k) {
-  e.dia = k; pintar();
-  $('rejilla').querySelector(`[data-dia="${k}"]`)?.focus();
-}
-$('rejilla').onkeydown = ev => {
-  const salto = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -7, ArrowRight: 7 }[ev.key];
-  if (!salto) return;
-  ev.preventDefault();
-  const k = clave(sumar(desdeClave(e.dia), salto));
-  if ($('rejilla').querySelector(`[data-dia="${k}"]`)) elegir(k);
-};
-
-// ---------- Contador ----------
-function cambiar(signo) {
-  const h = HABITOS[e.habito], v = Math.max(0, Math.min(99, valor(e.habito, e.dia) + signo * h.paso));
-  if (!demo) datos = leer(); // por si otro widget ha guardado algo
-  datos[e.habito] ??= {};
-  if (v) datos[e.habito][e.dia] = v; else delete datos[e.habito][e.dia];
-  guardar(); pintar();
-}
-$('menos').onclick = () => cambiar(-1);
-$('mas').onclick = () => cambiar(1);
-
-function pintar() {
-  sinGlobo();
-  botones('habitos', Object.entries(HABITOS).map(([k, h]) => [k, h.nombre, h.color]), 'habito');
-  botones('rango', [[7, '7 días'], [30, '30 días'], [90, '90 días']], 'rango');
-  botones('tipo', [['barras', 'Barras'], ['linea', 'Línea']], 'tipo');
-  const esHoy = e.dia === clave(hoy());
-  $('valor').textContent = `${esHoy ? 'Hoy' : corto(desdeClave(e.dia))}: ${num(valor(e.habito, e.dia))}`;
-  $('menos').disabled = valor(e.habito, e.dia) === 0;
-  if (!$('grafica').hidden) pintarGrafica();
-  if (!$('mapa').hidden) pintarMapa();
+  const [nombre, base] = FASES[pr.fase], sig = FASES[pr.fase + 1];
+  $('fase').textContent = nombre;
+  $('xp').textContent = `${num(pr.xp)} XP\n${sig ? `${sig[1] - pr.xp === 1 ? 'Falta' : 'Faltan'} ${num(sig[1] - pr.xp)} para ${sig[0]}` : 'Fase máxima'}`;
+  const llenas = sig ? Math.floor(10 * (pr.xp - base) / (sig[1] - base)) : 10;
+  $('vida').replaceChildren(...Array.from({ length: 10 }, (_, i) => E('i', i < llenas ? { class: 'on' } : {})));
+  const cumplida = pr.hechos >= pr.pide;
+  $('racha').textContent = `Racha: ${pr.racha} ${pr.racha === 1 ? 'semana' : 'semanas'}`;
+  $('semana').textContent = cumplida ? `Semana cumplida: +${extra(pr.racha)} XP` : pr.descanso ? 'Descansando: racha congelada'
+    : `${pr.vuelta ? 'Semana de vuelta' : 'Esta semana'}: ${pr.hechos} de ${pr.pide} metas`;
+  $('descanso').textContent = pr.descanso ? 'Volver del descanso' : 'Descansar';
+  $('descanso').onclick = () => alternarDescanso(h);
+  $('estado').textContent = v0 >= m.meta ? `Meta conseguida: ${cuanto(h, v0)}` : `Hoy: ${num(v0)} de ${cuanto(h, m.meta)}`;
+  const f = pr.fallo;
+  const sube = subida === h, cuantas = f?.semanas.length;
+  $('suceso').textContent = sube ? `¡Ha subido a ${nombre}!`
+    : f ? `${cuantas > 1 ? `Has fallado ${cuantas} semanas seguidas` : `La semana pasada ${f.faltaron === 1 ? 'faltó 1 meta' : `faltaron ${f.faltaron} metas`}`}: ${f.baja ? 'ha bajado de fase y ' : ''}la racha vuelve a cero.` : '';
+  $('evento').hidden = !sube && !f;
+  $('perdon').hidden = sube || !f;
+  $('perdon').textContent = cuantas > 1 ? 'Eran de descanso' : 'Era de descanso';
+  $('perdon').onclick = () => perdonar(h, f.semanas);
+  $('sumar').textContent = `Sumar ${m.uno}`;
+  $('quitar').setAttribute('aria-label', `Quitar ${m.uno}`);
+  $('sumar').onclick = () => cambiar(h, k0, 1);
+  $('quitar').onclick = () => cambiar(h, k0, -1);
 }
 
-$('demo').hidden = !demo;
-if (url.get('vista') === 'grafica') $('mapa').hidden = true;
-if (url.get('vista') === 'mapa') $('grafica').hidden = true;
+let marcado = null, salto = null; // marcado: null es hoy. salto: el animal al que se acaba de sumar
+const masMenos = (h, k) => E('div', { class: 'teclas' },
+  E('button', { class: 'tecla floja', 'data-q': h, 'aria-label': `Quitar ${H[h].uno} de ${H[h].nombre}`, onclick: () => cambiar(h, k, -1, `[data-q="${h}"]`) }, '−'),
+  E('button', { class: 'tecla', 'data-s': h, 'aria-label': `Sumar ${H[h].uno} a ${H[h].nombre}`, onclick: () => { salto = h; cambiar(h, k, 1, `[data-s="${h}"]`); } }, '+'));
+// El animal de pie sobre la meta del día: un bloque por cada cosa que pide, y en trama lo que pase de ahí
+function escenario(h, k, fase) {
+  const { an, al } = medidas(h, fase), t = Math.max(2, Math.floor(Math.min(((innerWidth - 16) / 3 - 24) / an, 132 / al))), v = valor(h, k), { meta } = H[h];
+  const s = S('svg', { viewBox: `0 0 ${an * t} ${al * t}`, width: an * t, height: al * t, 'aria-hidden': true }), b = pixeles(h, fase, 0, 0, t);
+  if (salto === h) s.setAttribute('class', 'salta');
+  s.append(b);
+  return [
+    E('button', { class: 'animal', 'aria-label': `Ver la torre de ${H[h].nombre}`, title: 'Verlo de cerca', onclick: () => { elegido = h; ver('cartucho', 'aldia'); } }, s),
+    E('div', { class: 'meta', 'aria-hidden': true }, ...Array.from({ length: Math.max(meta, Math.ceil(v)) }, (_, i) => E('i', { class: i >= meta ? 'extra' : i < v ? 'on' : '' }))),
+    E('p', { class: 'cuanto' }, v >= meta ? `${num(v)}, meta` : `${num(v)} de ${num(meta)}`, E('span', {}, v >= meta ? ' hecha' : ` ${meta === 1 ? H[h].uno : H[h].unidad}`)),
+    masMenos(h, k),
+  ];
+}
+function pintarVinetas() {
+  const k0 = clave(hoy()), k = marcado ?? k0, f = desde(k);
+  $('num').textContent = f.getDate();
+  $('dia').textContent = `${f.toLocaleDateString('es-ES', { weekday: 'long' })}\nde ${f.toLocaleDateString('es-ES', { month: 'long' })}`;
+  if (!inicial) $('hoy').replaceChildren(...ids.map(h => {
+    const v = valor(h, k), s = figura(h, progreso(h).fase);
+    s.setAttribute('width', 56); s.setAttribute('height', 56);
+    return E('div', { class: 'fila' }, s,
+      E('div', {}, H[h].nombre, E('small', {}, v >= H[h].meta ? `${cuanto(h, v)}, meta` : `${num(v)} de ${cuanto(h, H[h].meta)}`)),
+      masMenos(h, k));
+  }));
+
+  const lunes = (hoy().getDay() + 6) % 7, inicio = sumar(hoy(), -lunes - 7 * (SEMANAS - 1));
+  $('trama').replaceChildren(...ids.map(h => {
+    const r = E('div', { class: 'rejilla', role: 'group', 'aria-label': `${H[h].nombre}, últimas ${SEMANAS} semanas. Flechas para moverte.` });
+    for (let d = inicio; d <= hoy(); d = sumar(d, 1)) {
+      const kd = clave(d), v = valor(h, kd), p = v / H[h].meta, t = `${texto(d)}: ${cuanto(h, v)}`;
+      // tres tamaños de píxel: nada, a medias y meta cumplida
+      r.append(E('button', { class: 'px', 'data-d': kd, title: t, 'aria-label': t, 'aria-pressed': kd === k, tabindex: kd === k ? 0 : -1,
+        style: `--hueco:${!v ? 41 : p >= 1 ? 6 : p >= .5 ? 19 : 29}%;--tinta:${v ? color(h) : 'var(--pizarra)'}`,
+        onclick: () => elegir(h, kd) }));
+    }
+    r.onkeydown = ev => {
+      const n = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -7, ArrowRight: 7 }[ev.key];
+      if (!n) return;
+      ev.preventDefault();
+      const kd = clave(sumar(desde(k), n));
+      if (r.querySelector(`[data-d="${kd}"]`)) elegir(h, kd);
+    };
+    const pr = progreso(h);
+    return E('div', { class: 'negro', 'data-h': h, style: `--c:${color(h)}` }, E('h2', {}, H[h].nombre, E('span', {}, `${num(pr.xp)} XP`)), E('p', { class: 'gris' }, FASES[pr.fase][0]), ...(inicial ? escenario(h, k, pr.fase) : []), r);
+  }));
+  $('pista').textContent = k === k0 ? inicial ? 'Pulsa un animal para verlo de cerca.' : 'Pulsa un cuadrado para corregir ese día.' : `Estás corrigiendo el ${texto(f)}.`;
+  $('volver').hidden = k === k0;
+  $('abrecopia').hidden = !inicial || k !== k0;
+  salto = null;
+}
+function elegir(h, k) {
+  marcado = k === clave(hoy()) ? null : k;
+  pintar();
+  document.querySelector(`[data-h="${h}"] [data-d="${k}"]`)?.focus({ preventScroll: true });
+}
+$('volver').onclick = () => { marcado = null; pintar(); };
+
+function pintar(salto) {
+  if (!$('cartucho').hidden) pintarCartucho(salto === true);
+  if (!$('vinetas').hidden) pintarVinetas();
+}
+
+// Solo en vista=inicio: una pantalla cada vez
+function ver(que, foco) {
+  for (const id of ['vinetas', 'cartucho', 'copia']) $(id).hidden = id !== que;
+  subida = null; pintar(); $(foco)?.focus({ preventScroll: true });
+}
+const vista = url.get('vista'), inicial = vista === 'inicio';
+$('vinetas').classList.toggle('trio', inicial);
+$('aviso').hidden = !demo;
+if (inicial) {
+  $('atras').hidden = false; $('cartucho').hidden = true;
+  $('aldia').onclick = () => ver('vinetas', 'abrecopia');
+  $('cierracopia').onclick = () => ver('vinetas', 'abrecopia');
+  let lista = false;
+  $('abrecopia').onclick = () => {
+    if (!lista) try { copia($('copia'), () => { if (!demo) datos = leer(); }); lista = true; } catch { $('aviso').textContent = 'Aquí no se puede guardar, así que no hay nada que copiar.'; $('aviso').hidden = false; return; }
+    ver('copia', 'cierracopia');
+  };
+}
+if (['cartucho', 'grafica'].includes(vista)) $('vinetas').hidden = true;
+if (['vinetas', 'mapa'].includes(vista)) $('cartucho').hidden = true;
 addEventListener('storage', ev => { if (ev.key === CLAVE && !demo) { datos = leer(); pintar(); } });
 let ancho = innerWidth;
 addEventListener('resize', () => { if (innerWidth !== ancho) { ancho = innerWidth; pintar(); } });
+// Si se queda abierto por la noche, cambia de día solo
+let ayer = clave(hoy());
+setInterval(() => { if (clave(hoy()) !== ayer) { ayer = clave(hoy()); pintar(); } }, 60000);
 pintar();
 </script>
 </body>

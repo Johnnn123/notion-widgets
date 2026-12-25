@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Widgets</title>
+<!-- Uno solo: ?widget=semana | reloj | pomodoro | cuenta | estanteria | progreso | enlaces | animo | frase | copia. Sin nada: todos. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+20&display=swap">
+<!-- Solo para las cifras gigantes: reloj, día y cuenta atrás -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Silkscreen&text=0123456789%3A&display=swap">
+<link rel="stylesheet" href="cartucho.css">
+<style>
+  .w > h2 { font: inherit; font-size: 24px; margin: 0 0 8px; }
+  body.solo .w > h2 { display: none; }
+  .cifra { line-height: .8; letter-spacing: -.08em; font-variant-numeric: tabular-nums; }
+  .bloques { display: flex; flex-wrap: wrap; gap: 4px; }
+  .bloques i { width: 14px; height: 14px; background: var(--borde); }
+  .bloques i.on { background: var(--c); }
+  .bloques i.medio { background: repeating-conic-gradient(var(--c) 0 25%, transparent 0 50%) 0 0 / 4px 4px; }
+  input { font: inherit; color: var(--tiza); background: var(--pagina); border: 4px solid var(--borde); border-radius: 0; min-height: 48px; padding: 4px 10px; width: 100%; min-width: 0; }
+  input:focus-visible { outline: 4px solid var(--tiza); outline-offset: 0; }
+
+  form { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-top: 16px; }
+  form label { flex: 1 1 150px; color: var(--ceniza); font-size: 19px; }
+  .error { flex: 1 1 100%; }
+  .mini { min-height: 44px; min-width: 44px; background: none; border: 0; color: var(--ceniza); }
+  .mini:hover { color: var(--tiza); }
+
+  .reloj { border: 4px solid var(--marco); display: grid; grid-template-columns: 1.15fr 1fr; }
+  .reloj .cifra { font-size: clamp(84px, 25vw, 190px); padding: .16em 0 .2em; text-align: center; }
+  .reloj .h { background: var(--c); padding-left: .12em; text-align: left; }
+  .reloj p:last-child { grid-column: 1 / -1; background: var(--grafito); padding: 14px var(--aire, 16px); font-size: 26px; }
+
+  .pomo { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px 24px; align-items: center; }
+  .pomo .cifra { font-size: clamp(64px, 15vw, 112px); margin: 6px 0 14px -4px; }
+  .pomo .rejilla { display: grid; grid-template-columns: repeat(5, 28px); gap: 5px; }
+  .pomo .rejilla i { height: 28px; background: var(--borde); }
+  .pomo .rejilla i.on { background: var(--c); }
+  .pomo.pausa .rejilla i.on { background: repeating-conic-gradient(var(--c) 0 25%, transparent 0 50%) 0 0 / 8px 8px; }
+  .modos { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: calc(-1 * var(--aire, 16px)) calc(-1 * var(--aire, 16px)) 0; }
+  .modos button { min-height: 52px; background: var(--grafito); border: 0; border-bottom: 4px solid var(--borde); color: var(--ceniza); padding: 4px; }
+  .modos button + button { border-left: 4px solid var(--borde); }
+  .modos button[aria-pressed="true"] { background: var(--tiza); color: var(--abismo); border-bottom-color: var(--tiza); }
+  .modos button:focus-visible { outline-offset: -6px; }
+
+  .primera { display: flex; gap: 18px; align-items: center; }
+  .primera .cifra { font-size: clamp(80px, 20vw, 140px); }
+  .primera .que { font-size: 30px; line-height: 1.15; overflow-wrap: anywhere; }
+  .primera > div { flex: 1; min-width: 0; }
+  .filas { list-style: none; margin: 0; padding: 0; }
+  .filas li { display: flex; gap: 12px; align-items: center; border-top: 4px solid var(--borde); padding: 4px 0; }
+  .filas span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+
+  .balda { padding: 0; background: var(--papel-claro); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: 1fr auto; }
+  .balda > div { padding-top: 16px; display: grid; grid-row: span 2; grid-template-rows: subgrid; }
+  .balda svg { justify-self: center; align-self: end; }
+  .balda section { padding: 12px 12px 14px; }
+  .balda .vida i { height: 10px; }
+  .balda .vida { gap: 2px; margin-bottom: 8px; }
+  .balda p { white-space: nowrap; }
+  .balda .fase { font-size: 26px; line-height: 1.1; }
+
+  .semana { padding: 14px 12px 0; display: flex; flex-direction: column; overflow: hidden; }
+  .hoyes { display: flex; align-items: end; gap: 4px; font-size: 22px; line-height: 1.05; }
+  .hoyes .cifra { font-size: clamp(76px, 34vw, 104px); line-height: .72; margin: 4px 0 2px -5px; letter-spacing: -.12em; padding-right: .1em; }
+  .semana .bloques { flex-wrap: nowrap; gap: 4px; margin: 12px 0 10px; align-items: center; height: 24px; }
+  .semana .bloques i { flex: 1; width: auto; min-width: 0; height: 14px; }
+  .semana .bloques i.ahora { height: 24px; border: 4px solid var(--tiza); background: repeating-conic-gradient(var(--tiza) 0 25%, var(--pagina) 0 50%) 0 0 / 4px 4px; }
+  .horario { list-style: none; margin: 0 -12px; padding: 0; line-height: 1.1; flex: 1; display: grid; }
+  .horario li { display: grid; grid-template-columns: 34px minmax(0, 1fr); align-content: center; padding: 5px 12px; background: repeating-linear-gradient(90deg, var(--tiza) 0 4px, transparent 0 12px) 12px 0 / calc(100% - 24px) 4px no-repeat; padding-top: 9px; }
+  .horario li.es, .horario li.es + li { background-image: none; padding-top: 5px; }
+  .horario li.es { background-color: var(--tinta); color: var(--papel); }
+  .horario b { font-weight: 400; }
+  .horario p { display: flex; justify-content: space-between; gap: 6px; white-space: nowrap; }
+  .horario p > span:first-child { overflow: hidden; text-overflow: ellipsis; }
+  @media (max-width: 330px) { .horario .fin { display: none; } }
+  @media (max-width: 205px) { .hoyes { flex-direction: column; align-items: start; gap: 12px; } .horario li { grid-template-columns: minmax(0, 1fr); } }
+
+  .avance { display: grid; gap: 18px; }
+  .avance p { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+  .avance .bloques { flex-wrap: nowrap; gap: 3px; }
+  .avance .bloques i { flex: 1; width: auto; height: 12px; min-width: 0; }
+  .avance .bloques i.on { background: var(--tiza); }
+  .avance .bloques i.ahora { height: 24px; margin-top: -6px; border: 4px solid var(--tiza); background: repeating-conic-gradient(var(--tiza) 0 25%, var(--pagina) 0 50%) 0 0 / 4px 4px; }
+
+  .enlaces { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+  .enlaces div { display: flex; }
+  .enlaces a { flex: 1; min-width: 0; text-decoration: none; display: grid; align-items: center; overflow-wrap: anywhere; }
+  .enlaces a { background: var(--pagina); color: var(--tiza); border-bottom-color: var(--tiza); }
+  .enlaces a:hover { background: var(--tiza); color: var(--abismo); }
+  .enlaces a:focus-visible { outline: 4px solid var(--tiza); outline-offset: 2px; }
+
+  .caras { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+  .caras button { background: none; border: 4px solid transparent; padding: 8px 0 6px; display: grid; justify-items: center; gap: 6px; font-size: 20px; color: var(--ceniza); }
+  .caras svg { width: min(60px, 100%); height: auto; }
+  .caras button[aria-pressed="true"] { border-color: var(--c); color: var(--tiza); }
+  .dias { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 4px; align-items: end; border-bottom: 4px solid var(--ceniza); height: 74px; margin-top: 18px; }
+  .dias div { display: grid; gap: 3px; }
+  .dias i { height: 11px; }
+  .pieDias { display: flex; justify-content: space-between; margin-top: 4px; }
+
+  .frase { font-size: clamp(27px, 5.6vw, 40px); line-height: 1.2; background: color-mix(in oklab, var(--c) 14%, #060607); border: 4px solid var(--marco); padding: 22px 20px 26px 76px; text-wrap: balance; position: relative; }
+  .frase::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 64px; clip-path: inset(0 1px 0 0); background: var(--papel); mask: var(--fundido) left top / 64px 16px repeat-y; }
+
+  /* Con menos sitio, la hora encoge para que el tramado no se la coma */
+  @media (max-width: 700px) {
+    .reloj .h { --p: 4px; }
+    .reloj .cifra { font-size: 20vw; }
+  }
+  @media (max-width: 480px) {
+    .reloj .h { --p: 3px; }
+    .reloj .cifra { font-size: 21vw; }
+    .pomo { grid-template-columns: minmax(0, 1fr); }
+    .pomo .rejilla { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .balda section { padding: 10px 8px 12px; }
+    .avance .bloques { gap: 2px; }
+  }
+  @media (max-width: 380px) {
+    .balda section { padding-inline: 6px; }
+    .balda .fase { font-size: 20px; }
+  }
+</style>
+</head>
+<body>
+<main id="todo"></main>
+<script src="dibujos.js"></script>
+<script src="comun.js"></script>
+<script src="copia.js"></script>
+<script src="widgets.js"></script>
+</body>
+</html>
